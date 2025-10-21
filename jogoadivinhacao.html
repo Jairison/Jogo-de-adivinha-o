@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Jogo da Adivinhação</title>
+  <style>
+    :root {
+      font-family: Inter, Roboto, Segoe UI, Arial, sans-serif
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      background: linear-gradient(135deg, #0f172a, #0f3b2e);
+      color: #e6f3ea;
+    }
+
+    .card {
+      width: 360px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 22px;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(2, 6, 23, 0.6);
+      backdrop-filter: blur(6px);
+    }
+
+    h1 {
+      font-size: 20px;
+      margin: 0 0 10px;
+      text-align: center;
+    }
+
+    p.lead {
+      margin: 0 0 18px;
+      font-size: 14px;
+      opacity: .9;
+      text-align: center;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    input[type=number] {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      background: rgba(255, 255, 255, 0.02);
+      color: inherit;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: none;
+      background: #16a34a;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #334155;
+    }
+
+    .feedback {
+      min-height: 44px;
+      padding: 10px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.12);
+      margin-bottom: 10px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      opacity: .9;
+    }
+
+    ul.history {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0 0;
+      max-height: 110px;
+      overflow: auto;
+    }
+
+    ul.history li {
+      padding: 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.02);
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    .win {
+      color: #bbf7d0;
+    }
+
+    .lose {
+      color: #fecaca;
+    }
+
+    footer {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      opacity: .8;
+    }
+    
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <h1>🔮 Jogo da Adivinhação</h1>
+    <p class="lead">O computador escolhe um número entre <strong>1</strong> e <strong>100</strong>. Tente adivinhar!</p>
+
+    <div class="controls">
+      <input id="guessInput" type="number" min="1" max="100" placeholder="Digite um número (1–100)" />
+      <button id="guessBtn">Chutar</button>
+      <button id="resetBtn" class="secondary">Reiniciar</button>
+    </div>
+
+    <div id="feedback" class="feedback">Boa sorte — faça seu primeiro palpite!</div>
+
+    <div class="meta">
+      <div>Tentativas: <span id="attempts">0</span></div>
+      <div><button id="hintBtn" class="secondary" style="padding:6px 8px;font-size:12px">Dica</button></div>
+    </div>
+
+    <ul id="history" class="history" aria-live="polite"></ul>
+
+    <footer>Pressione <kbd>Enter</kbd> para chutar. Divirta-se!</footer>
+  </div>
+
+  <script>
+    (function () {
+      const min = 1, max = 100;
+      let secret = randBetween(min, max);
+      let attempts = 0;
+      let finished = false;
+      const input = document.getElementById('guessInput');
+      const guessBtn = document.getElementById('guessBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const feedback = document.getElementById('feedback');
+      const attemptsEl = document.getElementById('attempts');
+      const historyEl = document.getElementById('history');
+      const hintBtn = document.getElementById('hintBtn');
+
+      function randBetween(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a }
+
+      function addHistory(text) {
+        const li = document.createElement('li');
+        li.textContent = text;
+        historyEl.prepend(li);
+      }
+
+      function setFeedback(text, cls) {
+        feedback.textContent = text;
+        feedback.className = 'feedback';
+        if (cls) feedback.classList.add(cls);
+      }
+
+      function makeGuess() {
+        if (finished) return;
+        const val = Number(input.value);
+        if (!Number.isInteger(val) || val < min || val > max) {
+          setFeedback('Por favor insira um número inteiro entre ' + min + ' e ' + max + '.');
+          return;
+        }
+        attempts++;
+        attemptsEl.textContent = attempts;
+
+        if (val === secret) {
+          setFeedback('🎉 Acertou! O número era ' + secret + '.', 'win');
+          addHistory('Acertou em ' + attempts + ' tentativa(s): ' + val);
+          finished = true;
+          input.disabled = true;
+          guessBtn.disabled = true;
+          return;
+        }
+
+        const hint = val > secret ? 'muito alto' : 'muito baixo';
+        setFeedback('Seu palpite ' + hint + '. Tente novamente.');
+        addHistory('Palpite ' + attempts + ': ' + val + ' → ' + hint);
+        input.value = '';
+        input.focus();
+      }
+
+      function resetGame() {
+        secret = randBetween(min, max);
+        attempts = 0;
+        finished = false;
+        attemptsEl.textContent = attempts;
+        historyEl.innerHTML = '';
+        input.disabled = false;
+        guessBtn.disabled = false;
+        input.value = '';
+        setFeedback('Jogo reiniciado — novo número gerado. Boa sorte!');
+        input.focus();
+      }
+
+      function giveHint() {
+        if (finished) { setFeedback('O jogo acabou — reinicie para outra partida.'); return; }
+        // dica simples: arredondar para decena e indicar se está na metade superior/inferior
+        const half = secret <= (min + max) / 2 ? 'na metade inferior (1–50)' : 'na metade superior (51–100)';
+        setFeedback('Dica: o número está ' + half + '.');
+        addHistory('Dica pedida.');
+      }
+
+      // eventos
+      guessBtn.addEventListener('click', makeGuess);
+      resetBtn.addEventListener('click', resetGame);
+      hintBtn.addEventListener('click', giveHint);
+
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') makeGuess(); });
+
+      // acessibilidade: foco inicial
+      input.focus();
+
+      // expor para consoles (útil para testes)
+      window.__game = { get secret() { return secret; }, reset: resetGame };
+    })();
+  </script>
+</body>
+
+</html>
